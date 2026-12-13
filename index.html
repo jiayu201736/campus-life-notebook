@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校园生活记录本｜电信(本)261</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:"Microsoft Yahei",sans-serif}
+    body{background:#f7f9fc;color:#2d3748;padding-bottom:80px}
+    header{background:#4263eb;color:#fff;padding:18px;text-align:center;font-size:22px;font-weight:600}
+    nav{display:flex;background:#fff;box-shadow:0 2px 6px #00000014;overflow-x:auto}
+    nav>div{flex:1;min-width:90px;text-align:center;padding:14px 6px;cursor:pointer;font-size:15px}
+    nav>div.active{color:#4263eb;border-bottom:3px solid #4263eb;font-weight:bold}
+    .container{max-width:1100px;margin:20px auto;padding:0 16px}
+    .page{display:none}.page.show{display:block}
+    .card{background:#fff;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 1px 8px #00000012}
+    h2{margin-bottom:14px;font-size:19px;color:#2b3440}
+    .event-item{border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:12px;cursor:pointer}
+    .event-item:hover{border-color:#4263eb;background:#f4f7ff}
+    .event-title{font-weight:bold;font-size:16px}.event-info{font-size:14px;color:#64748b;margin-top:4px}
+    textarea,select,input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;margin:8px 0}
+    textarea{min-height:110px;resize:vertical}
+    button{background:#4263eb;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer;margin:6px 4px 6px 0}
+    button.del{background:#e53e3e}button.gray{background:#718096}
+    .diary-img-preview{max-width:100%;max-height:320px;border-radius:8px;margin:10px 0}
+    .todo-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee}
+    .note-modal{position:fixed;inset:0;background:#00000073;display:flex;align-items:center;justify-content:center;padding:10px;z-index:99}
+    .note-modal-content{background:#fff;width:100%;max-width:620px;border-radius:12px;padding:22px}
+    .hide{display:none!important}
+    .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .stat-box{text-align:center;padding:16px;border-radius:10px;background:#edf2ff}
+  </style>
+</head>
+<body>
+<header>📓 校园生活记录本｜电信(本)261</header>
+<nav>
+  <div class="tab active" data-target="page-schedule">📅课表活动</div>
+  <div class="tab" data-target="page-diary">✍日记</div>
+  <div class="tab" data-target="page-todo">✅待办清单</div>
+  <div class="tab" data-target="page-stat">📊小统计</div>
+</nav>
+<main class="container">
+  <div id="page-schedule" class="page show"><div class="card"><h2>近期校园活动（点击条目，记录本节课学习笔记）</h2><div id="event-list"></div></div></div>
+  <div id="page-diary" class="page">
+    <div class="card">
+      <h2>📝今日日记</h2>
+      <label>今日心情：</label><select id="mood"><option>😊开心</option><option>😌平淡</option><option>😔低落</option><option>😤烦躁</option><option>🤩兴奋</option></select>
+      <label>今日天气：</label><input type="text" id="weather" placeholder="例：晴 26℃">
+      <label>日记正文：</label><textarea id="diaryContent" placeholder="记录大学生活点滴……"></textarea>
+      <label>插入图片（本地照片）</label><input type="file" id="diaryImgInput" accept="image/*"><img id="diaryImgPreview" class="diary-img-preview hide">
+      <div><button onclick="saveDiary()">💾保存日记</button><button class="gray" onclick="clearDiaryForm()">🗑清空表单</button></div>
+    </div>
+    <div class="card"><h2>📚历史日记列表</h2><div id="diaryList"></div></div>
+  </div>
+  <div id="page-todo" class="page"><div class="card"><h2>✅我的待办清单</h2><input id="todoInput" placeholder="输入待办事项，例如：复习专业教育课件"><button onclick="addTodo()">➕新增待办</button><div id="todoBox"></div></div></div>
+  <div id="page-stat" class="page">
+    <div class="card"><h2>📊校园生活小统计</h2><div class="stat-row">
+      <div class="stat-box"><div id="stat-event">0</div><div>课程活动数</div></div>
+      <div class="stat-box"><div id="stat-note">0</div><div>已写课程笔记</div></div>
+      <div class="stat-box"><div id="stat-diary">0</div><div>日记篇数</div></div>
+    </div></div>
+    <div class="card"><h2>💡大学生小提示</h2><p>1.每上完课及时记录笔记，巩固课堂知识点</p><p>2.坚持写日记，梳理情绪，记录成长</p><p>3.待办清单，把大任务拆分成小任务，减少焦虑</p><p>4.浏览器本地存储，清除浏览器数据会丢失记录，请定期手动备份重要内容</p></div>
+  </div>
+</main>
+<div id="noteModal" class="note-modal hide"><div class="note-modal-content"><h3 id="modalTitle">课程笔记</h3><div id="modalEventInfo"></div><textarea id="courseNoteText" placeholder="记录本节课学到的知识点、疑问、重点……"></textarea><div><button onclick="saveCourseNote()">💾保存笔记</button><button class="gray" onclick="closeNoteModal()">关闭</button></div></div></div>
+<script>
+const events=[
+ {uid:"tuanwei-01",title:"安全教育",start:"2026-09-14 08:30",end:"2026-09-14 09:10",loc:"4202",desc:"讲师：刘奇加｜班级：电信(本)261"},
+ {uid:"tuanwei-02",title:"班会",start:"2026-09-14 10:15",end:"2026-09-14 10:55",loc:"4202",desc:"讲师：刘奇加｜班级：电信(本)261"},
+ {uid:"tuanwei-03",title:"开学典礼",start:"2026-09-15 09:00",end:"2026-09-15 09:50",loc:"学校礼堂",desc:"电信(本)261"},
+ {uid:"tuanwei-04",title:"专业教育",start:"2026-09-15 14:00",end:"2026-09-15 14:40",loc:"2210",desc:"班级：电信(本)261"},
+ {uid:"tuanwei-05",title:"体检",start:"2026-09-17 09:00",end:"2026-09-17 12:00",loc:"校医院",desc:"电信(本)261新生体检"},
+ {uid:"tuanwei-06",title:"心理健康教育",start:"2026-09-18 08:30",end:"2026-09-18 09:10",loc:"4202",desc:"讲师：林彩云｜班级：电信(本)261"},
+ {uid:"tuanwei-07",title:"学籍管理",start:"2026-09-18 14:00",end:"2026-09-18 14:40",loc:"图书馆报告厅",desc:"讲师：邓巧红｜班级：电信(本)261"}
+];
+let currentEditUid=null,diaryTempImage=null;
+const storage={get:k=>{let d=localStorage.getItem(k);return d?JSON.parse(d):null},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+window.onload=()=>{renderEvents();renderDiary();renderTodo();refreshStat();bindTabs();bindImage()};
+function bindTabs(){document.querySelectorAll(".tab").forEach(tab=>tab.onclick=()=>{document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));tab.classList.add("active");document.querySelectorAll(".page").forEach(p=>p.classList.remove("show"));document.getElementById(tab.dataset.target).classList.add("show")})}
+function renderEvents(){let box=document.getElementById("event-list"),notes=storage.get("courseNotes")||{};box.innerHTML="";events.forEach(ev=>{let div=document.createElement("div");div.className="event-item";div.innerHTML=`<div class="event-title">${ev.title} ${notes[ev.uid]?"✅已记笔记":""}</div><div class="event-info">⏰${ev.start}~${ev.end}｜📍${ev.loc}｜${ev.desc}</div>`;div.onclick=()=>openNote(ev);box.appendChild(div)})}
+function openNote(ev){currentEditUid=ev.uid;document.getElementById("modalTitle").innerText=ev.title+" — 课程学习笔记";document.getElementById("modalEventInfo").innerText=`时间：${ev.start}｜地点：${ev.loc}`;document.getElementById("courseNoteText").value=(storage.get("courseNotes")||{})[ev.uid]||"";document.getElementById("noteModal").classList.remove("hide")}
+function closeNoteModal(){document.getElementById("noteModal").classList.add("hide");currentEditUid=null}
+function saveCourseNote(){let txt=document.getElementById("courseNoteText").value.trim(),notes=storage.get("courseNotes")||{};notes[currentEditUid]=txt;storage.set("courseNotes",notes);closeNoteModal();renderEvents();refreshStat()}
+function bindImage(){document.getElementById("diaryImgInput").onchange=e=>{let file=e.target.files[0];if(!file)return;let reader=new FileReader();reader.onload=ev=>{diaryTempImage=ev.target.result;let img=document.getElementById("diaryImgPreview");img.src=diaryTempImage;img.classList.remove("hide")};reader.readAsDataURL(file)}}
+function saveDiary(){let mood=document.getElementById("mood").value,weather=document.getElementById("weather").value.trim(),content=document.getElementById("diaryContent").value.trim();if(!content){alert("日记正文不能为空");return}let diaries=storage.get("diaries")||[];diaries.unshift({time:new Date().toLocaleString(),mood,weather,content,img:diaryTempImage});storage.set("diaries",diaries);clearDiaryForm();renderDiary();refreshStat()}
+function clearDiaryForm(){document.getElementById("mood").selectedIndex=0;document.getElementById("weather").value="";document.getElementById("diaryContent").value="";diaryTempImage=null;let img=document.getElementById("diaryImgPreview");img.src="";img.classList.add("hide");document.getElementById("diaryImgInput").value=""}
+function renderDiary(){let box=document.getElementById("diaryList"),diaries=storage.get("diaries")||[];box.innerHTML="";if(!diaries.length){box.innerHTML="<p style='color:#888'>还没有写日记，快来记录校园生活吧~</p>";return}diaries.forEach((item,idx)=>{let div=document.createElement("div");div.className="card";div.innerHTML=`<div><b>${item.time}</b>｜${item.mood}｜天气：${item.weather||"未填写"}</div><div style="margin:8px 0;white-space:pre-wrap">${item.content}</div>${item.img?`<img src="${item.img}" class="diary-img-preview">`:""}<button class="del" onclick="delDiary(${idx})">删除这条日记</button>`;box.appendChild(div)})}
+function delDiary(i){let d=storage.get("diaries")||[];d.splice(i,1);storage.set("diaries",d);renderDiary();refreshStat()}
+function addTodo(){let val=document.getElementById("todoInput").value.trim();if(!val)return;let todos=storage.get("todos")||[];todos.push({text:val,done:false});storage.set("todos",todos);document.getElementById("todoInput").value="";renderTodo()}
+function renderTodo(){let box=document.getElementById("todoBox"),todos=storage.get("todos")||[];box.innerHTML="";if(!todos.length){box.innerHTML="<p style='color:#888'>暂无待办，添加你的学习、校园任务</p>";return}todos.forEach((t,i)=>{let div=document.createElement("div");div.className="todo-item";div.innerHTML=`<input type="checkbox" ${t.done?"checked":""} onchange="toggleTodo(${i})"><span style="${t.done?'text-decoration:line-through;color:#888':''}">${t.text}</span><button class="del" style="margin-left:auto" onclick="removeTodo(${i})">删除</button>`;box.appendChild(div)})}
+function toggleTodo(i){let todos=storage.get("todos")||[];todos[i].done=!todos[i].done;storage.set("todos",todos);renderTodo()}
+function removeTodo(i){let todos=storage.get("todos")||[];todos.splice(i,1);storage.set("todos",todos);renderTodo()}
+function refreshStat(){let notes=storage.get("courseNotes")||{},count=Object.values(notes).filter(x=>x.trim()!=="").length,diaries=storage.get("diaries")||[];document.getElementById("stat-event").innerText=events.length;document.getElementById("stat-note").innerText=count;document.getElementById("stat-diary").innerText=diaries.length}
+</script>
+</body>
+</html>
